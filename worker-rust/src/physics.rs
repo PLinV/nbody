@@ -47,22 +47,11 @@ pub fn step(dt: f64, eps: f64, state: &State, others: &[Attractor]) -> State {
     let mut new_pos = vec![0.0; n * 3];
     let mut new_vel = vec![0.0; n * 3];
 
+    let acc = self_gravity(pos, mass, e2);
+
     for i in 0..n {
         let (xi, yi, zi) = (pos[3 * i], pos[3 * i + 1], pos[3 * i + 2]);
-        let (mut ax, mut ay, mut az) = (0.0, 0.0, 0.0);
-        for j in 0..n {
-            if j == i {
-                continue;
-            }
-            let dx = pos[3 * j] - xi;
-            let dy = pos[3 * j + 1] - yi;
-            let dz = pos[3 * j + 2] - zi;
-            let d2 = dx * dx + dy * dy + dz * dz + e2;
-            let f = mass[j] / (d2 * d2.sqrt());
-            ax += f * dx;
-            ay += f * dy;
-            az += f * dz;
-        }
+        let (mut ax, mut ay, mut az) = (acc[3 * i], acc[3 * i + 1], acc[3 * i + 2]);
         for g in others {
             let dx = g.com[0] - xi;
             let dy = g.com[1] - yi;
@@ -93,9 +82,85 @@ pub fn step(dt: f64, eps: f64, state: &State, others: &[Attractor]) -> State {
     }
 }
 
+/// Nombre de corps `i` traités ensemble (voir `self_gravity`).
+const LANES: usize = 4;
+
+/// L'accélération de chaque corps due aux autres corps de la galaxie : `[ax0, ay0, az0, ax1, …]`.
+///
+/// Optimisation : au lieu d'un corps `i` à la fois, on en traite LANES ensemble. Pour chaque `j`,
+/// les LANES calculs sont indépendants et identiques : le compilateur les fait en une seule
+/// instruction vectorielle (SIMD), ce qui partage le coût de la division et de la racine.
+/// Pour chaque `i`, les termes sont toujours ajoutés dans l'ordre j = 0, 1, 2… comme dans le Node :
+/// le résultat est exactement le même. Le terme j == i est remplacé par 0 (ajouter 0 ne change rien).
+fn self_gravity(pos: &[f64], mass: &[f64], e2: f64) -> Vec<f64> {
+    let n = mass.len();
+    let pos = &pos[..3 * n];
+    let mut acc = vec![0.0; 3 * n];
+
+    for start in (0..n).step_by(LANES) {
+        let lanes = LANES.min(n - start);
+        // positions des corps i = start..start+LANES (les cases en trop recopient le corps `start`)
+        let (mut xi, mut yi, mut zi) = ([0.0; LANES], [0.0; LANES], [0.0; LANES]);
+        for k in 0..LANES {
+            let i = start + if k < lanes { k } else { 0 };
+            xi[k] = pos[3 * i];
+            yi[k] = pos[3 * i + 1];
+            zi[k] = pos[3 * i + 2];
+        }
+        let (mut ax, mut ay, mut az) = ([0.0; LANES], [0.0; LANES], [0.0; LANES]);
+        for (j, (p, &mj)) in pos.chunks_exact(3).zip(mass).enumerate() {
+            for k in 0..LANES {
+                let dx = p[0] - xi[k];
+                let dy = p[1] - yi[k];
+                let dz = p[2] - zi[k];
+                let d2 = dx * dx + dy * dy + dz * dz + e2;
+                let f = mj / (d2 * d2.sqrt());
+                let f = if j == start + k { 0.0 } else { f }; // sans branche : un « blend » SIMD
+                ax[k] += f * dx;
+                ay[k] += f * dy;
+                az[k] += f * dz;
+            }
+        }
+        for k in 0..lanes {
+            let i = start + k;
+            acc[3 * i] = ax[k];
+            acc[3 * i + 1] = ay[k];
+            acc[3 * i + 2] = az[k];
+        }
+    }
+    acc
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// La version par blocs de LANES donne exactement la même chose que la boucle simple du Node,
+    /// y compris quand n n'est pas un multiple de LANES (dernier bloc incomplet).
+    #[test]
+    fn par_blocs_identique_a_la_boucle_simple() {
+        for n in [1, 2, 3, 5, 7, 13] {
+            let pos: Vec<f64> = (0..3 * n).map(|k| ((k * 37 % 11) as f64 - 5.0) * 0.37).collect();
+            let mass: Vec<f64> = (0..n).map(|k| 0.1 + k as f64 * 0.01).collect();
+            let e2 = 0.04;
+            let acc = self_gravity(&pos, &mass, e2);
+            for i in 0..n {
+                let (mut ax, mut ay, mut az) = (0.0, 0.0, 0.0);
+                for j in 0..n {
+                    if j == i {
+                        continue;
+                    }
+                    let (dx, dy, dz) = (pos[3 * j] - pos[3 * i], pos[3 * j + 1] - pos[3 * i + 1], pos[3 * j + 2] - pos[3 * i + 2]);
+                    let d2 = dx * dx + dy * dy + dz * dz + e2;
+                    let f = mass[j] / (d2 * d2.sqrt());
+                    ax += f * dx;
+                    ay += f * dy;
+                    az += f * dz;
+                }
+                assert_eq!([acc[3 * i], acc[3 * i + 1], acc[3 * i + 2]], [ax, ay, az], "n = {n}, i = {i}");
+            }
+        }
+    }
 
     #[test]
     fn r5_comme_math_round() {

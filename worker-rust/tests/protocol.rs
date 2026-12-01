@@ -4,7 +4,6 @@
 //! - à l'arrêt (le drapeau que lève SIGTERM), le worker finit son pas et rend la galaxie (release) ;
 //! - une galaxie perdue (409) est abandonnée.
 
-use std::io::Read;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex};
 use std::thread;

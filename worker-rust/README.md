@@ -29,7 +29,7 @@ cargo test
 |--------------------------|------------------|
 | `tests/same_as_node.rs`  | même galaxie (même graine), 50 pas : positions et vitesses identiques à celles du worker Node à 1e-3 près, avec et sans `INTERACTIONS` |
 | `tests/protocol.rs`      | contre une fausse gateway : interactions appliquées (le nombre de corps augmente du bon nombre, `mass` jointe au PUT suivant), arrêt propre (le pas est fini puis `release`), galaxie perdue (409) abandonnée |
-| `src/*.rs` (`#[cfg(test)]`) | arrondi identique à `Math.round`, format des métriques, encodage d'URL |
+| `src/*.rs` (`#[cfg(test)]`) | arrondi identique à `Math.round`, calcul par blocs = boucle simple (bit à bit), format des métriques, encodage d'URL |
 
 La référence Node (`tests/fixtures/node_reference.json`) est produite en exécutant la fonction
 `step` **extraite de `worker-node/worker.js`** ; à régénérer si ce fichier change :
@@ -41,6 +41,28 @@ node tests/gen_fixture.mjs
 Ce que les tests ne vérifient **pas** : le comportement contre la vraie gateway (à faire à la main,
 les trois langages en même temps), la reprise d'une galaxie après expiration du bail, les
 performances.
+
+## Performances
+
+```sh
+cargo test --release --test bench -- --ignored --nocapture
+```
+
+Mesuré en local (2000 corps, un seul cœur, sans `STEP_DELAY_MS`) :
+
+| Version | ms/pas |
+|---------|--------|
+| Node (V8) | ≈ 12,4 |
+| Rust, boucle simple (copie directe du Node) | ≈ 12,0 |
+| Rust, 4 corps `i` à la fois (vectorisé, SIMD) | ≈ 7,5 |
+
+Une traduction directe n'est **pas** plus rapide que Node : le JIT de V8 produit à peu près le même
+code machine, et le coût est dominé par la division et la racine carrée. Le gain vient de
+`self_gravity` (`src/physics.rs`), qui calcule 4 corps `i` à la fois : le compilateur en fait des
+instructions vectorielles. Le choix « sans branche » (`if j == i { 0.0 } else { f }` **après** la
+division) est indispensable ; avec un `if` autour de la division, la boucle n'est pas vectorisée.
+Pour chaque corps, les termes sont ajoutés dans le même ordre que dans le Node : le résultat est
+**identique** (écart 0 dans `same_as_node`).
 
 ## Organisation du code
 
