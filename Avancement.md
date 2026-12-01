@@ -8,3 +8,7 @@
 - compréhension de tout les modules et toute les communiquations entre service. 
 - lecture de doc générale notament sur locust pour choix des outils 
 - faire une liste d'issue  
+
+## 2éme cours : 
+
+- je fais le deuxiéme worker avec RUST car j'ai envie de voire si c'est vraiment plus performant (IA)

@@ -1,0 +1,29 @@
+[package]
+name = "nbody-worker-rust"
+version = "1.0.0"
+edition = "2021"
+description = "Worker nbody en Rust : même contrat que worker-node (routes, variables, physique, métriques, arrêt propre)"
+
+[lib]
+name = "nbody_worker"
+path = "src/lib.rs"
+
+[[bin]]
+name = "worker"
+path = "src/main.rs"
+
+[dependencies]
+# client HTTP bloquant (simple : un worker fait une requête à la fois)
+ureq = { version = "2", features = ["json"] }
+# (dé)sérialisation JSON
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+# SIGTERM / SIGINT → un AtomicBool
+signal-hook = "0.3"
+# petit serveur HTTP pour /metrics (et pour la fausse gateway des tests)
+tiny_http = "0.12"
+
+[profile.release]
+opt-level = 3
+lto = true
+codegen-units = 1
