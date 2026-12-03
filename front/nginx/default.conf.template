@@ -3,7 +3,7 @@
 # par la variable d'environnement du conteneur, et le résultat est écrit dans
 # /etc/nginx/conf.d/default.conf. À copier dans /etc/nginx/templates/ de l'image.
 server {
-    listen 80;
+    listen 8080;
     root /usr/share/nginx/html;
     index index.html;
 

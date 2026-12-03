@@ -34,5 +34,31 @@ Avec la version SIMD qu'on peut faire avec RUST et non Node, on peut calculer 4 
 | j = 6 | ax0 += terme(0,6) | ax1 += terme(1,6) | ax2 += terme(2,6) | ax3 += terme(3,6) | 1 instruction |
 | …     | …       | …       | …       | …       | |
 
-- en largeur (4 corps) : en même temps
-- en longueur (les termes j d'un même corps) : un par un, dans le même ordre que Node → même résultat
+* en largeur (4 corps) : en même temps
+* en longueur (les termes j d'un même corps) : un par un, dans le même ordre que Node → même résultat
+
+- on passe maintenant au docker 
+
+```
+pverriere@paulylap:~/Documents/polytechM/s7/kube/project/nbody-main$ curl -si localhost:3000/api/health
+HTTP/1.1 503 Service Unavailable
+X-Powered-By: Express
+Content-Type: application/json; charset=utf-8
+Content-Length: 56
+ETag: W/"38-3RL5x6sLZ1/MSMxXS3/u352Zi74"
+Date: Thu, 03 Dec 2026 08:23:30 GMT
+Connection: keep-alive
+Keep-Alive: timeout=5
+
+{"status":"degraded","store":false,"pod":"06781db1ffff"}
+```
+
+on a bien ce qu'on veut il n'arrive pas à joindre les services d'où l'erreur 503, tourne donc en degraded
+
+| Image | Taille |
+|-------|--------|
+| worker-node | 239 Mo |
+| worker-rust | 47 Mo |
+
+- worker-node : le code (`worker.js`) ne pèse que quelques Ko, mais l'image doit contenir tout Node.js (l'interpréteur) pour l'exécuter.
+- worker-rust : image de base distroless (≈ 43 Mo : glibc, certificats) + le binaire compilé (≈ 3 Mo) ; le compilateur Rust (2,37 Go) reste dans l'étape de build grâce au multi-étapes.
