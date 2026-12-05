@@ -62,3 +62,14 @@ on a bien ce qu'on veut il n'arrive pas à joindre les services d'où l'erreur 5
 
 - worker-node : le code (`worker.js`) ne pèse que quelques Ko, mais l'image doit contenir tout Node.js (l'interpréteur) pour l'exécuter.
 - worker-rust : image de base distroless (≈ 43 Mo : glibc, certificats) + le binaire compilé (≈ 3 Mo) ; le compilateur Rust (2,37 Go) reste dans l'étape de build grâce au multi-étapes.
+
+## les images, en local 
+
+- un `Dockerfile` et un `.dockerignore` par service : store, gateway, front, worker-node, worker-rust
+- un `compose.yaml` à la racine qui lance les 5 services ensemble
+- tous les conteneurs tournent **sans root** (`node`, `nginx`, `nonroot`)
+- le store garde ses données dans un volume nommé (`store-data` sur `/data`)
+- les services se parlent par leur nom (`http://store:4000`, `http://gateway:3000`)
+- healthchecks : store (`/health`) et front (`/healthz`) en `healthy`
+- healthcheck de la gateway et ordre de démarrage selon la santé des services.
+

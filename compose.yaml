@@ -5,24 +5,11 @@ services:
     volumes: 
       - store-data:/data
     healthcheck:
-      test: ["CMD", "wget", "-qO-", "localhost:4000/health"]
+      test: ["CMD", "wget", "-qO-", "127.0.0.1:4000/health"]
       interval: 5s
       timeout: 3s
       retries: 10
-  front: 
-    build: ./front
-    image: nbody-front:1.0.0
-    environment: 
-      GATEWAY_URL: http://gateway:3000
-    depends_on:
-      - gateway
-    healthcheck:
-      test: ["CMD", "wget", "-qO-", "localhost:8080/healthz"]
-      interval: 5s
-      timeout: 3s
-      retries: 10
-    ports: 
-      - "8080:8080"
+    restart: unless-stopped
 
   gateway: 
     build: ./gateway
@@ -30,9 +17,14 @@ services:
     environment: 
       STORE_URL: http://store:4000
     depends_on:
-      - store
-
-
+      store: 
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "127.0.0.1:3000/api/health"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+    restart: unless-stopped
 
   worker-node:
     build: ./worker-node
@@ -41,8 +33,9 @@ services:
       GATEWAY_URL: http://gateway:3000
       INTERACTIONS: "1"
     depends_on:
-      - gateway
-
+      gateway: 
+        condition: service_healthy
+    restart: unless-stopped
 
   worker-rust:
     build: ./worker-rust
@@ -51,7 +44,26 @@ services:
       GATEWAY_URL: http://gateway:3000
       INTERACTIONS: "1"
     depends_on:
-      - gateway
+      gateway: 
+        condition: service_healthy
+    restart: unless-stopped
+    
+  front: 
+    build: ./front
+    image: nbody-front:1.0.0
+    environment: 
+      GATEWAY_URL: http://gateway:3000
+    depends_on:
+      gateway: 
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "127.0.0.1:8080/healthz"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+    ports: 
+      - "8080:8080"
+    restart: unless-stopped
 
 volumes: 
   store-data:
