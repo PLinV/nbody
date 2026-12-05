@@ -47,7 +47,18 @@ services:
       gateway: 
         condition: service_healthy
     restart: unless-stopped
-    
+
+  worker-python:
+    build: ./worker-python
+    image: nbody-worker-python:1.0.0
+    environment: 
+      GATEWAY_URL: http://gateway:3000
+      INTERACTIONS: "1"
+    depends_on:
+      gateway: 
+        condition: service_healthy
+    restart: unless-stopped
+
   front: 
     build: ./front
     image: nbody-front:1.0.0

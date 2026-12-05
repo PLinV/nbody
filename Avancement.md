@@ -63,7 +63,7 @@ on a bien ce qu'on veut il n'arrive pas à joindre les services d'où l'erreur 5
 - worker-node : le code (`worker.js`) ne pèse que quelques Ko, mais l'image doit contenir tout Node.js (l'interpréteur) pour l'exécuter.
 - worker-rust : image de base distroless (≈ 43 Mo : glibc, certificats) + le binaire compilé (≈ 3 Mo) ; le compilateur Rust (2,37 Go) reste dans l'étape de build grâce au multi-étapes.
 
-## les images, en local 
+## 3éme cours 
 
 - un `Dockerfile` et un `.dockerignore` par service : store, gateway, front, worker-node, worker-rust
 - un `compose.yaml` à la racine qui lance les 5 services ensemble
@@ -73,3 +73,12 @@ on a bien ce qu'on veut il n'arrive pas à joindre les services d'où l'erreur 5
 - healthchecks : store (`/health`) et front (`/healthz`) en `healthy`
 - healthcheck de la gateway et ordre de démarrage selon la santé des services.
 
+## worker python
+
+- worker python écrit (sans dépendance), avec ses tests : python3 -m unittest -v
+- même résultat que node (écart 0), interactions ok, rend sa galaxie au SIGTERM
+- Dockerfile : python:3.13-slim, utilisateur créé avec useradd
+- ajouté au compose : les 3 langages tournent en même temps
+- python est très lent : environ 640 ms par pas pour 2000 corps (node 12 ms, rust 7,5 ms), car python interprète chaque opération de la boucle
+- passage à numpy (donc maintenant il y a une dépandance): il ne reste qu'une boucle python sur j, et numpy calcule en C la contribution de j sur tous les corps d'un coup → environ 31 ms par pas (20 fois plus rapide), avec toujours le même résultat que node
+- le prix : une dépendance (requirements.txt, pip install dans le Dockerfile) et une image plus lourde (278 Mo au lieu de 176 Mo)
