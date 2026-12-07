@@ -1,7 +1,7 @@
 services: 
   store: 
     build: ./store
-    image: nbody-store:1.0.0
+    image: ghcr.io/plinv/nbody-store:1.0.0
     volumes: 
       - store-data:/data
     healthcheck:
@@ -13,7 +13,7 @@ services:
 
   gateway: 
     build: ./gateway
-    image: nbody-gateway:1.0.0
+    image: ghcr.io/plinv/nbody-gateway:1.0.0
     environment: 
       STORE_URL: http://store:4000
     depends_on:
@@ -28,7 +28,7 @@ services:
 
   worker-node:
     build: ./worker-node
-    image: nbody-worker-node:1.0.0
+    image: ghcr.io/plinv/nbody-worker-node:1.0.0
     environment: 
       GATEWAY_URL: http://gateway:3000
       INTERACTIONS: "1"
@@ -39,7 +39,7 @@ services:
 
   worker-rust:
     build: ./worker-rust
-    image: nbody-worker-rust:1.0.0
+    image: ghcr.io/plinv/nbody-worker-rust:1.0.0
     environment: 
       GATEWAY_URL: http://gateway:3000
       INTERACTIONS: "1"
@@ -50,7 +50,7 @@ services:
 
   worker-python:
     build: ./worker-python
-    image: nbody-worker-python:1.0.0
+    image: ghcr.io/plinv/nbody-worker-python:1.0.0
     environment: 
       GATEWAY_URL: http://gateway:3000
       INTERACTIONS: "1"
@@ -61,7 +61,7 @@ services:
 
   front: 
     build: ./front
-    image: nbody-front:1.0.0
+    image: ghcr.io/plinv/nbody-front:1.0.0
     environment: 
       GATEWAY_URL: http://gateway:3000
     depends_on:

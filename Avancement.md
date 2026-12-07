@@ -82,3 +82,13 @@ on a bien ce qu'on veut il n'arrive pas à joindre les services d'où l'erreur 5
 - python est très lent : environ 640 ms par pas pour 2000 corps (node 12 ms, rust 7,5 ms), car python interprète chaque opération de la boucle
 - passage à numpy (donc maintenant il y a une dépandance): il ne reste qu'une boucle python sur j, et numpy calcule en C la contribution de j sur tous les corps d'un coup → environ 31 ms par pas (20 fois plus rapide), avec toujours le même résultat que node
 - le prix : une dépendance (requirements.txt, pip install dans le Dockerfile) et une image plus lourde (278 Mo au lieu de 176 Mo)
+
+## cluster (k3s)
+
+- images publiées sur ghcr.io (`ghcr.io/plinv/nbody-<service>:1.0.0`), rendues publiques pour que le cluster les télécharge sans identifiants 
+- un namespace à part, `nbody`
+- un fichier par composant dans `k8s/` 
+- problème : PVC bloqué en `Pending`, le provisioner de k3s n'arrivait plus à joindre l'API (`10.43.0.1:443 i/o timeout`) → réglé en redémarrant k3s
+- tests : on tue le pod du store → un nouveau pod revient avec les mêmes données ; on tue un worker → il est recréé tout de suite avec un autre nom ; `kubectl scale` pour ajouter un worker rust
+- le site marche avec `kubectl port-forward svc/front 8080:8080` (front → gateway → store)
+- reste : Ingress, kustomization (déploiement en une commande), probes, resources

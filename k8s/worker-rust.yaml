@@ -1,0 +1,26 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: worker-rust
+  labels:
+    app: worker-rust
+spec:              
+  replicas: 1
+  strategy:        
+    type: RollingUpdate 
+  selector:        
+    matchLabels:   
+      app: worker-rust              
+  template:                   
+    metadata:
+      labels:
+        app: worker-rust                 
+    spec:                     
+      containers:             
+        - name: worker-rust
+          image: ghcr.io/plinv/nbody-worker-rust:1.0.0
+          ports:
+            - containerPort: 9100
+          envFrom:
+            - configMapRef: 
+                name: worker-config  
