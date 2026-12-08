@@ -172,4 +172,14 @@ app.use((err, _req, res, _next) => {
   res.status(500).json({ error: String(err.message ?? err) });
 });
 
-app.listen(PORT, () => console.log(`store prêt sur :${PORT}, données dans ${path.resolve(DATA_DIR)}`));
+const server = app.listen(PORT, () => console.log(`store prêt sur :${PORT}, données dans ${path.resolve(DATA_DIR)}`));
+
+// Arrêt propre : Kubernetes (ou docker stop) envoie SIGTERM avant de tuer le conteneur.
+// Node est le processus n°1 du conteneur : sans ce gestionnaire, SIGTERM est ignoré et le
+// conteneur n'est tué (SIGKILL) qu'au bout du délai de grâce (30 s par défaut).
+process.on("SIGTERM", () => {
+  console.log("arrêt demandé : fin des requêtes en cours");
+  server.close(() => process.exit(0));            // plus de nouvelles connexions, on finit celles en cours
+  server.closeIdleConnections();                  // ferme tout de suite les connexions keep-alive inactives
+  setTimeout(() => process.exit(0), 5000).unref(); // sécurité si une connexion reste ouverte
+});

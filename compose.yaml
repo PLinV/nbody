@@ -1,7 +1,7 @@
 services: 
   store: 
     build: ./store
-    image: ghcr.io/plinv/nbody-store:1.0.0
+    image: ghcr.io/plinv/nbody-store:1.0.1
     volumes: 
       - store-data:/data
     healthcheck:
