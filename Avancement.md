@@ -92,3 +92,31 @@ on a bien ce qu'on veut il n'arrive pas à joindre les services d'où l'erreur 5
 - tests : on tue le pod du store → un nouveau pod revient avec les mêmes données ; on tue un worker → il est recréé tout de suite avec un autre nom ; `kubectl scale` pour ajouter un worker rust
 - le site marche avec `kubectl port-forward svc/front 8080:8080` (front → gateway → store)
 - reste : Ingress, kustomization (déploiement en une commande), probes, resources
+
+
+## 4éme cours ou 5éme j'ai perdu le compte : 
+
+- ingress : redirection des routes (sympa), `/api` part vers la gateway et `/` vers le front, tout passe par Traefik (fourni avec k3s) sur `http://localhost/`, plus besoin de port-forward
+- les 2 gateways se partagent bien les requêtes (le champ `pod` de `/api/health` change)
+- kustomization : tout se déploie avec `kubectl apply -k k8s/`, testé dans un namespace vide → tout est prêt en 7s
+- probes : readiness (prêt à recevoir du trafic ? sinon on le sort du service) et liveness (encore vivant ? sinon on le redémarre)
+  - store `/health`, gateway `/api/health`, front `/healthz` en readiness ; `tcpSocket` en liveness
+  - mémoire selon le langage : rust 16Mi/64Mi, node 64Mi/256Mi, python 96Mi/256Mi
+
+mesures avec `kubectl top pods`, 3 galaxies de 2000 corps (une par worker) :
+
+| pod | repos | rythme normal (40 ms) | sans pause |
+|-----|-------|-----------------------|------------|
+| front | 1m / 12Mi | 1m / 12Mi | 1m / 12Mi |
+| gateway (×2) | 15-20m / 25Mi | 150m et 400m / 36Mi | 145m et 450m / 38Mi |
+| store | 36m / 17Mi | 445m / 29Mi | 491m / 29Mi |
+| worker-node | 2m / 16Mi | 200m / 28Mi | 236m / 28Mi |
+| worker-python | 2m / 20Mi | 330m / 22Mi | 367m / 23Mi |
+| worker-rust | 2m / 1Mi | 108m / 1Mi | 139m / 1Mi |
+
+- même sans pause les workers ne montent pas à 1 cœur. c'est le store le goulot : il est bloqué à 491m pour une limite de 500m, le noyau l'a freiné dans 52 % des périodes.
+- donc ajouter des workers sert à rien tant que le store est bridé
+- autre problème : le store ignore SIGTERM, il reste `Terminating` 30 s jusqu'à ce que kubernetes le tue de force (et il continue à répondre pendant ce temps), du coup chaque mise à jour du store coupe 30 s de plus
+- worker tué en plein calcul : supprimé en 1,2 s, il rend sa galaxie au pas 6711 et le nouveau pod la reprend au pas 6711, aucun pas perdu
+- après la coupure du store les galaxies sont toujours là (PVC) et tout repart tout seul
+- j'ai modifier le server.js pour gérer le SIGTERM
