@@ -1,0 +1,13 @@
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+resources:
+  - front.yaml
+  - gateway.yaml
+  - store.yaml
+  - worker-config.yaml
+  - worker-python.yaml
+  - worker-node.yaml
+  - worker-rust.yaml
+  - ingress.yaml
+
+                 
