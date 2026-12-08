@@ -38,6 +38,23 @@ spec:
           volumeMounts:         
             - name: donnees     
               mountPath: /data
+          readinessProbe:          
+            httpGet:                
+              path: /health       
+              port: 4000          
+            periodSeconds: 5    
+          livenessProbe:
+            tcpSocket:             
+              port: 4000
+            initialDelaySeconds: 10  
+            periodSeconds: 10
+          resources:            
+            requests:          
+              cpu: 100m      
+              memory: 96Mi
+            limits:             
+              cpu: 500m          
+              memory: 256Mi
       volumes:                  
         - name: donnees                    
           persistentVolumeClaim:

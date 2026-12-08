@@ -24,6 +24,23 @@ spec:
           env: 
             - name: GATEWAY_URL
               value: "http://gateway:3000"
+          readinessProbe:
+            httpGet:
+              path: /healthz
+              port: 8080
+            periodSeconds: 5
+          livenessProbe:
+            tcpSocket:               
+              port: 8080
+            initialDelaySeconds: 10  
+            periodSeconds: 10
+          resources:            
+            requests:          
+              cpu: 10m      
+              memory: 16Mi
+            limits:             
+              cpu: 100m          
+              memory: 64Mi
 ---
 
 apiVersion: v1

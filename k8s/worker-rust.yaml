@@ -24,3 +24,10 @@ spec:
           envFrom:
             - configMapRef: 
                 name: worker-config  
+          resources:            
+            requests:          
+              cpu: 500m      
+              memory: 16Mi
+            limits:             
+              cpu: 1000m          
+              memory: 64Mi

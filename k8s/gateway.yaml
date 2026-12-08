@@ -32,6 +32,23 @@ spec:
           envFrom: 
             - configMapRef: 
                 name: gateway-config
+          readinessProbe:     
+            httpGet:                 
+              path: /api/health          
+              port: 3000          
+            periodSeconds: 5    
+          livenessProbe:
+            tcpSocket:               
+              port: 3000
+            initialDelaySeconds: 10   
+            periodSeconds: 10
+          resources:            
+            requests:          
+              cpu: 100m      
+              memory: 96Mi
+            limits:             
+              cpu: 500m          
+              memory: 256Mi
 ---
 
 apiVersion: v1
