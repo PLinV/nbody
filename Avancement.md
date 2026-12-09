@@ -120,3 +120,24 @@ mesures avec `kubectl top pods`, 3 galaxies de 2000 corps (une par worker) :
 - worker tué en plein calcul : supprimé en 1,2 s, il rend sa galaxie au pas 6711 et le nouveau pod la reprend au pas 6711, aucun pas perdu
 - après la coupure du store les galaxies sont toujours là (PVC) et tout repart tout seul
 - j'ai modifier le server.js pour gérer le SIGTERM
+## comparaison des langages
+
+- mêmes galaxies (graine 42, 2000 corps), `STEP_DELAY_MS=0`, `kubectl scale` par langage, 60 s de mesure
+
+| config | pas/s par galaxie | ms/pas (calcul) | CPU par worker | mémoire |
+|--------|-------------------|-----------------|----------------|---------|
+| node ×1 | 29 | 11,7 | 477m | 28Mi |
+| rust ×1 | 41 | 7,6 | 336m | 1Mi |
+| python ×1 | 21 | 27,8 | 648m | 23Mi |
+| node ×3 | 24 | 12,8 | 420m | 28Mi |
+| rust ×3 | 25 à 28 | 10 | 255m | 1Mi |
+| python ×3 | 14 | 36,9 | 565m | 23Mi |
+| 3 de chaque (9 galaxies) | node 11 / rust 13 / python 8 | 18,5 / 11,7 / 34,7 | 240m / 145m / 380m | |
+
+- calcul : rust le plus rapide, puis node, puis python (numpy)
+- mais un pas c'est surtout l'envoi de l'état à la gateway → store : rust ×1 = 24 ms par pas dont 7,6 de calcul
+- node ×3 et rust ×3 sont plus proches qu'en 1 contre 1 : seul, chaque worker a le store et la gateway pour lui, donc la différence de calcul se voit (41 vs 29 pas/s). à 3, ils attendent tous le même store qui écrit une requête à la fois, cette attente est la même pour les deux langages et devient la plus grosse partie du pas (≈ 40 ms), donc les 3 ms de calcul d'écart ne pèsent presque plus
+- avec 9 workers : store à 1215m et gateways à ~760m, c'est eux le goulot, pas les workers
+- mémoire : rust 1Mi, python 23Mi, node 28Mi
+- on ne peut pas scale le store : son verrou `serial` est en mémoire (un seul processus) et ses données sont sur un disque RWO → 2 stores = 2 workers sur la même galaxie, écritures écrasées
+- amélioration possible : remplacer le store par une vraie db (Redis ou PostgreSQL) qui gère les verrous et la réplication elle-même → plus de goulot sur un seul pod, meilleures performances quand on ajoute des workers (mais il faut changer le code de la gateway)
