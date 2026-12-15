@@ -141,3 +141,11 @@ mesures avec `kubectl top pods`, 3 galaxies de 2000 corps (une par worker) :
 - mémoire : rust 1Mi, python 23Mi, node 28Mi
 - on ne peut pas scale le store : son verrou `serial` est en mémoire (un seul processus) et ses données sont sur un disque RWO → 2 stores = 2 workers sur la même galaxie, écritures écrasées
 - amélioration possible : remplacer le store par une vraie db (Redis ou PostgreSQL) qui gère les verrous et la réplication elle-même → plus de goulot sur un seul pod, meilleures performances quand on ajoute des workers (mais il faut changer le code de la gateway)
+
+## monitoring
+
+- kube-prometheus-stack dans un namespace `monitoring` : prometheus, grafana, operator, kube-state-metrics, node-exporter
+- prometheus va lire les `/metrics` toutes les 15 s, garde l'historique, répond en JSON (`/api/v1/query`) ; grafana interroge prometheus et dessine
+- `podmonitor.yaml` : prometheus lit la gateway (port `gateway`) et les 3 workers (port `metrics`) → 5 cibles up. pas le store ni le front : ils n'ont pas de `/metrics`
+- dashboard grafana `nbody` (exporté dans `monitoring/dashboard-nbody.json`) : galaxies en cours / en attente, pas/s par langage, réplicas, CPU par pod
+- avec Charge ×5 : 3 en cours, 2 en attente, store le plus chargé en CPU puis python et les gateways, rust en bas
