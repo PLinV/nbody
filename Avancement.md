@@ -149,3 +149,17 @@ mesures avec `kubectl top pods`, 3 galaxies de 2000 corps (une par worker) :
 - `podmonitor.yaml` : prometheus lit la gateway (port `gateway`) et les 3 workers (port `metrics`) → 5 cibles up. pas le store ni le front : ils n'ont pas de `/metrics`
 - dashboard grafana `nbody` (exporté dans `monitoring/dashboard-nbody.json`) : galaxies en cours / en attente, pas/s par langage, réplicas, CPU par pod
 - avec Charge ×5 : 3 en cours, 2 en attente, store le plus chargé en CPU puis python et les gateways, rust en bas
+
+## autoscaling des workers
+
+- `hpa-workers.yaml` : un HPA par langage, min 1 (jamais 0), max 3, sur le CPU en % de la request (500m)
+- max 3 par langage = 9 workers : au-delà le store est le goulot (mesuré : 95 pas/s avec 9 workers), des workers en plus ne feraient qu'attendre
+- cible différente par langage, juste en dessous du CPU d'un worker qui calcule (avec la pause de 40 ms) : rust 18 % (calcule à ~22 %), node 35 % (~40 %), python 55 % (~66 %). avec 15 % partout, node et python montaient direct au max même sans galaxie en attente
+- `replicas:` enlevé des 3 workers, sinon chaque `apply -k` remet 1 par-dessus la décision de l'HPA
+
+test avec 15 galaxies (3 × Charge ×5) :
+
+- J'ai remarqué que la montée est rapide : 1 → 3 en 30 s, par paliers de +1. chaque nouveau worker prend une galaxie en attente, donc la moyenne CPU reste au-dessus de la cible et l'HPA continue
+- J'ai remarqué que la descente est lente : 5 min après la fin des dernières galaxies. c'est voulu : l'HPA attend 5 min de calme (fenêtre de stabilisation) avant d'enlever des pods, pour ne pas faire le yoyo si une nouvelle charge arrive
+- les langages redescendent l'un après l'autre (node, puis python, puis rust) : chacun attend 5 min après SA dernière galaxie, et ils ne finissent pas en même temps
+- le store qui n'est pas 'scalable' pose probléme, on aurait pu mettre plus de réplicas de worker mais le store saturerait
