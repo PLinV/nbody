@@ -34,7 +34,8 @@ spec:
         - name: store
           image: ghcr.io/plinv/nbody-store:1.0.1
           ports:
-            - containerPort: 4000
+            - name: store
+              containerPort: 4000
           volumeMounts:         
             - name: donnees     
               mountPath: /data

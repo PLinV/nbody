@@ -9,5 +9,6 @@ resources:
   - worker-node.yaml
   - worker-rust.yaml
   - ingress.yaml
+  - podmonitor.yaml
 
                  

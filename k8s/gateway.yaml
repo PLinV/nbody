@@ -29,6 +29,7 @@ spec:
           image: ghcr.io/plinv/nbody-gateway:1.0.0
           ports:
             - containerPort: 3000    
+              name: gateway
           envFrom: 
             - configMapRef: 
                 name: gateway-config

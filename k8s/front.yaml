@@ -21,6 +21,7 @@ spec:
           image: ghcr.io/plinv/nbody-front:1.0.0
           ports:
             - containerPort: 8080    
+              name: front
           env: 
             - name: GATEWAY_URL
               value: "http://gateway:3000"
