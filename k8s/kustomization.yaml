@@ -10,5 +10,6 @@ resources:
   - worker-rust.yaml
   - ingress.yaml
   - podmonitor.yaml
+  - hpa-workers.yaml
 
                  
