@@ -11,5 +11,6 @@ resources:
   - ingress.yaml
   - podmonitor.yaml
   - hpa-workers.yaml
+  - hpa-gateway.yaml
 
                  

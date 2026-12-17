@@ -13,7 +13,6 @@ metadata:
   labels:
     app: gateway
 spec:              
-  replicas: 2
   strategy:        
     type: RollingUpdate 
   selector:        
