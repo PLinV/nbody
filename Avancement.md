@@ -32,10 +32,10 @@ Avec la version SIMD qu'on peut faire avec RUST et non Node, on peut calculer 4 
 |-------|---------|---------|---------|---------|---|
 | j = 5 | ax0 += terme(0,5) | ax1 += terme(1,5) | ax2 += terme(2,5) | ax3 += terme(3,5) | 1 instruction |
 | j = 6 | ax0 += terme(0,6) | ax1 += terme(1,6) | ax2 += terme(2,6) | ax3 += terme(3,6) | 1 instruction |
-| …     | …       | …       | …       | …       | |
+| ...     | ...       | ...       | ...       | ...       | |
 
 * en largeur (4 corps) : en même temps
-* en longueur (les termes j d'un même corps) : un par un, dans le même ordre que Node → même résultat
+* en longueur (les termes j d'un même corps) : un par un, dans le même ordre que Node -> même résultat
 
 - on passe maintenant au docker 
 
@@ -80,7 +80,7 @@ on a bien ce qu'on veut il n'arrive pas à joindre les services d'où l'erreur 5
 - Dockerfile : python:3.13-slim, utilisateur créé avec useradd
 - ajouté au compose : les 3 langages tournent en même temps
 - python est très lent : environ 640 ms par pas pour 2000 corps (node 12 ms, rust 7,5 ms), car python interprète chaque opération de la boucle
-- passage à numpy (donc maintenant il y a une dépandance): il ne reste qu'une boucle python sur j, et numpy calcule en C la contribution de j sur tous les corps d'un coup → environ 31 ms par pas (20 fois plus rapide), avec toujours le même résultat que node
+- passage à numpy (donc maintenant il y a une dépandance): il ne reste qu'une boucle python sur j, et numpy calcule en C la contribution de j sur tous les corps d'un coup -> environ 31 ms par pas (20 fois plus rapide), avec toujours le même résultat que node
 - le prix : une dépendance (requirements.txt, pip install dans le Dockerfile) et une image plus lourde (278 Mo au lieu de 176 Mo)
 
 ## cluster (k3s)
@@ -88,9 +88,9 @@ on a bien ce qu'on veut il n'arrive pas à joindre les services d'où l'erreur 5
 - images publiées sur ghcr.io (`ghcr.io/plinv/nbody-<service>:1.0.0`), rendues publiques pour que le cluster les télécharge sans identifiants 
 - un namespace à part, `nbody`
 - un fichier par composant dans `k8s/` 
-- problème : PVC bloqué en `Pending`, le provisioner de k3s n'arrivait plus à joindre l'API (`10.43.0.1:443 i/o timeout`) → réglé en redémarrant k3s
-- tests : on tue le pod du store → un nouveau pod revient avec les mêmes données ; on tue un worker → il est recréé tout de suite avec un autre nom ; `kubectl scale` pour ajouter un worker rust
-- le site marche avec `kubectl port-forward svc/front 8080:8080` (front → gateway → store)
+- problème : PVC bloqué en `Pending`, le provisioner de k3s n'arrivait plus à joindre l'API (`10.43.0.1:443 i/o timeout`) -> réglé en redémarrant k3s
+- tests : on tue le pod du store -> un nouveau pod revient avec les mêmes données ; on tue un worker -> il est recréé tout de suite avec un autre nom ; `kubectl scale` pour ajouter un worker rust
+- le site marche avec `kubectl port-forward svc/front 8080:8080` (front -> gateway -> store)
 - reste : Ingress, kustomization (déploiement en une commande), probes, resources
 
 
@@ -98,7 +98,7 @@ on a bien ce qu'on veut il n'arrive pas à joindre les services d'où l'erreur 5
 
 - ingress : redirection des routes (sympa), `/api` part vers la gateway et `/` vers le front, tout passe par Traefik (fourni avec k3s) sur `http://localhost/`, plus besoin de port-forward
 - les 2 gateways se partagent bien les requêtes (le champ `pod` de `/api/health` change)
-- kustomization : tout se déploie avec `kubectl apply -k k8s/`, testé dans un namespace vide → tout est prêt en 7s
+- kustomization : tout se déploie avec `kubectl apply -k k8s/`, testé dans un namespace vide -> tout est prêt en 7s
 - probes : readiness (prêt à recevoir du trafic ? sinon on le sort du service) et liveness (encore vivant ? sinon on le redémarre)
   - store `/health`, gateway `/api/health`, front `/healthz` en readiness ; `tcpSocket` en liveness
   - mémoire selon le langage : rust 16Mi/64Mi, node 64Mi/256Mi, python 96Mi/256Mi
@@ -135,18 +135,18 @@ mesures avec `kubectl top pods`, 3 galaxies de 2000 corps (une par worker) :
 | 3 de chaque (9 galaxies) | node 11 / rust 13 / python 8 | 18,5 / 11,7 / 34,7 | 240m / 145m / 380m | |
 
 - calcul : rust le plus rapide, puis node, puis python (numpy)
-- mais un pas c'est surtout l'envoi de l'état à la gateway → store : rust ×1 = 24 ms par pas dont 7,6 de calcul
+- mais un pas c'est surtout l'envoi de l'état à la gateway -> store : rust ×1 = 24 ms par pas dont 7,6 de calcul
 - node ×3 et rust ×3 sont plus proches qu'en 1 contre 1 : seul, chaque worker a le store et la gateway pour lui, donc la différence de calcul se voit (41 vs 29 pas/s). à 3, ils attendent tous le même store qui écrit une requête à la fois, cette attente est la même pour les deux langages et devient la plus grosse partie du pas (≈ 40 ms), donc les 3 ms de calcul d'écart ne pèsent presque plus
 - avec 9 workers : store à 1215m et gateways à ~760m, c'est eux le goulot, pas les workers
 - mémoire : rust 1Mi, python 23Mi, node 28Mi
-- on ne peut pas scale le store : son verrou `serial` est en mémoire (un seul processus) et ses données sont sur un disque RWO → 2 stores = 2 workers sur la même galaxie, écritures écrasées
-- amélioration possible : remplacer le store par une vraie db (Redis ou PostgreSQL) qui gère les verrous et la réplication elle-même → plus de goulot sur un seul pod, meilleures performances quand on ajoute des workers (mais il faut changer le code de la gateway)
+- on ne peut pas scale le store : son verrou `serial` est en mémoire (un seul processus) et ses données sont sur un disque RWO -> 2 stores = 2 workers sur la même galaxie, écritures écrasées
+- amélioration possible : remplacer le store par une vraie db (Redis ou PostgreSQL) qui gère les verrous et la réplication elle-même -> plus de goulot sur un seul pod, meilleures performances quand on ajoute des workers (mais il faut changer le code de la gateway)
 
 ## monitoring
 
 - kube-prometheus-stack dans un namespace `monitoring` : prometheus, grafana, operator, kube-state-metrics, node-exporter
 - prometheus va lire les `/metrics` toutes les 15 s, garde l'historique, répond en JSON (`/api/v1/query`) ; grafana interroge prometheus et dessine
-- `podmonitor.yaml` : prometheus lit la gateway (port `gateway`) et les 3 workers (port `metrics`) → 5 cibles up. pas le store ni le front : ils n'ont pas de `/metrics`
+- `podmonitor.yaml` : prometheus lit la gateway (port `gateway`) et les 3 workers (port `metrics`) -> 5 cibles up. pas le store ni le front : ils n'ont pas de `/metrics`
 - dashboard grafana `nbody` (exporté dans `monitoring/dashboard-nbody.json`) : galaxies en cours / en attente, pas/s par langage, réplicas, CPU par pod
 - avec Charge ×5 : 3 en cours, 2 en attente, store le plus chargé en CPU puis python et les gateways, rust en bas
 
@@ -159,7 +159,32 @@ mesures avec `kubectl top pods`, 3 galaxies de 2000 corps (une par worker) :
 
 test avec 15 galaxies (3 × Charge ×5) :
 
-- J'ai remarqué que la montée est rapide : 1 → 3 en 30 s, par paliers de +1. chaque nouveau worker prend une galaxie en attente, donc la moyenne CPU reste au-dessus de la cible et l'HPA continue
+- J'ai remarqué que la montée est rapide : 1 -> 3 en 30 s, par paliers de +1. chaque nouveau worker prend une galaxie en attente, donc la moyenne CPU reste au-dessus de la cible et l'HPA continue
 - J'ai remarqué que la descente est lente : 5 min après la fin des dernières galaxies. c'est voulu : l'HPA attend 5 min de calme (fenêtre de stabilisation) avant d'enlever des pods, pour ne pas faire le yoyo si une nouvelle charge arrive
 - les langages redescendent l'un après l'autre (node, puis python, puis rust) : chacun attend 5 min après SA dernière galaxie, et ils ne finissent pas en même temps
 - le store qui n'est pas 'scalable' pose probléme, on aurait pu mettre plus de réplicas de worker mais le store saturerait
+
+## hpa gateway + locust
+
+- `load/locustfile.py` : des navigateurs qui relisent `/api/universe` en boucle avec 120 ms de pause comme le front, compte quelle gateway répond (champ `pod` à la fin de la réponse) par tranche de 10 s, résumé JSON à la fin
+- `hpa-gateway.yaml` : min 1, max 5, cible 300 % de la request (250m). `replicas` enlevé de `gateway.yaml`
+- pourquoi 300 % : même sans navigateur, les 3 galaxies en calcul suffisent à mettre une gateway à ~190 % (les workers écrivent chaque pas). à 100 % l'hpa montait avant même locust
+- 50 navigateurs suffisent à saturer une gateway (locust lui-même ne prend que ~9 % de CPU)
+- mêmes conditions pour A et B : onglets du front fermés, 3 galaxies identiques (graine 42), 50 navigateurs, 5 min. résultats dans `load/resultats/`
+
+| | A : 1 gateway | B : hpa |
+|---|---|---|
+| requêtes | 25 814 | 30 429 |
+| débit | 86 req/s | 104 req/s |
+| p50 / p95 | 460 / 510 ms | 355 / 390 ms |
+| erreurs | 0 | 0 |
+| gateways | 1 (bloquée à 1000m) | 2 (~750m chacune) |
+| store | ~990m | ~1280m |
+
+- montée : ~45 s (le CPU est une moyenne sur 1 min, puis un cycle hpa de 15 s, puis le pod qui démarre)
+- descente : ~5 min 25 après l'arrêt de locust (fenêtre de stabilisation de 5 min)
+- on remarque que l'utilisateur gagne ~20 % de débit et ~100 ms par lecture
+- on remarque que l'hpa s'arrête à 2 alors que le max est 5 : les 2 gateways restent pile à la cible car elles attendent le store, qui est au max (~1280m, un seul thread node). une 3e gateway n'aiderait pas
+- la gateway peut monter car elle ne garde rien, le store non (verrou en mémoire, disque RWO) -> c'est lui qui fixe le plafond, comme pour les workers
+- défauts du CPU : il faut régler la cible au-dessus de la charge des workers, et pendant 5 min on garde 2 gateways pour rien
+- différence entre A et B : pas la même répartition des workers (A : 1 de chaque, B : 1 rust + 2 python)
